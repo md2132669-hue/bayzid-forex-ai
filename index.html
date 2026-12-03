@@ -67,5 +67,62 @@ p { color: #cbd5e1; }
 <p>AI Confidence: --</p>
 </div>
 
+<script>
+const API_BASE = "https://bayzid-forex-api.01830170604bayjid.workers.dev";
+
+const liveBox = document.createElement("div");
+liveBox.className = "card";
+liveBox.innerHTML = `
+  <h3>Live Forex Market Data</h3>
+  <p id="liveStatus">Connecting to API...</p>
+  <p id="livePrice">Latest Price: --</p>
+  <p id="liveTime">Candle Time: --</p>
+`;
+document.body.appendChild(liveBox);
+
+async function loadMarketData() {
+  const pair = document.getElementById("pair").value;
+  document.getElementById("liveStatus").textContent = "Loading " + pair + "...";
+
+  try {
+    const url = API_BASE + "/api/candles?symbol=" +
+      encodeURIComponent(pair) + "&interval=15min";
+
+    const response = await fetch(url, { cache: "no-store" });
+
+    if (!response.ok) throw new Error("API Error: " + response.status);
+
+    const result = await response.json();
+
+    const candles = result.values || result.data?.values ||
+                    result.data || result.candles;
+
+    if (!Array.isArray(candles) || candles.length === 0) {
+      throw new Error("No candle data received");
+    }
+
+    const latest = candles[0];
+
+    document.getElementById("liveStatus").textContent =
+      "Connected | " + pair + " | 15 Minutes";
+
+    document.getElementById("livePrice").textContent =
+      "Latest Price: " + (latest.close ?? "--");
+
+    document.getElementById("liveTime").textContent =
+      "Candle Time: " + (latest.datetime || latest.time || "--");
+
+  } catch (error) {
+    document.getElementById("liveStatus").textContent =
+      "Data Error: " + error.message;
+  }
+}
+
+document.getElementById("pair").addEventListener("change", loadMarketData);
+
+loadMarketData();
+setInterval(loadMarketData, 15 * 60 * 1000);
+</script>
+
 </body>
 </html>
