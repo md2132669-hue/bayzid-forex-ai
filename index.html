@@ -111,6 +111,58 @@ async function loadMarketData() {
 
     document.getElementById("liveTime").textContent =
       "Candle Time: " + (latest.datetime || latest.time || "--");
+try {
+  const aiResponse = await fetch(API_BASE + "/api/analyze", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      symbol: pair,
+      candles: candles.slice(0, 50)
+    })
+  });
+
+  const aiData = await aiResponse.json();
+
+  if (!aiResponse.ok || !aiData.success) {
+    throw new Error(aiData.error || "AI analysis failed");
+  }
+
+  let ai = aiData.analysis;
+
+  if (typeof ai === "string") {
+    ai = JSON.parse(
+      ai.replace(/```json|```/g, "").trim()
+    );
+  }
+
+  const cards = document.querySelectorAll(".card");
+
+  cards[0].querySelector(".signal").textContent =
+    ai.signal || "WAIT";
+
+  cards[0].querySelectorAll("p")[1].textContent =
+    "Market Status: AI Analysis Complete";
+
+  const trading = cards[1].querySelectorAll("p");
+
+  trading[0].textContent = "Entry: " + (ai.entry ?? "--");
+  trading[1].textContent = "Stop Loss: " + (ai.stopLoss ?? "--");
+  trading[2].textContent = "Take Profit 1: " + (ai.tp1 ?? "--");
+  trading[3].textContent = "Take Profit 2: " + (ai.tp2 ?? "--");
+  trading[4].textContent = "Take Profit 3: " + (ai.tp3 ?? "--");
+
+  const market = cards[2].querySelectorAll("p");
+
+  market[0].textContent = "Support: " + (ai.support ?? "--");
+  market[1].textContent = "Resistance: " + (ai.resistance ?? "--");
+  market[2].textContent = "AI Confidence: " + (ai.confidence ?? "--");
+
+} catch (aiError) {
+  console.error("AI Error:", aiError);
+}
+
 
   } catch (error) {
     document.getElementById("liveStatus").textContent =
